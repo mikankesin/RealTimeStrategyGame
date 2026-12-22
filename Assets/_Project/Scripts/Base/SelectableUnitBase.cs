@@ -46,7 +46,10 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void SetSelected(bool isSelected)
         {
-            // TODO(東)：_isSelected を変えて、変わったときだけ OnSelectedChanged を発火する
+            if (_isSelected == isSelected) return;
+
+            _isSelected = isSelected;
+            OnSelectedChanged?.Invoke(_isSelected);
         }
 
         /// <summary>
@@ -55,7 +58,9 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void IssueCommand(UnitCommand command)
         {
-            // TODO(東)：_currentCommand と _hasCommand を更新して、OnCommandIssued を発火する
+            _currentCommand = command;
+            _hasCommand = true;
+            OnCommandIssued?.Invoke(_currentCommand);
         }
 
         /// <summary>
@@ -64,7 +69,10 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void NotifyArrived()
         {
-            // TODO(東)：_hasCommand を false にして、OnArrived を発火する
+            if (!_hasCommand) return;
+
+            _hasCommand = false;
+            OnArrived?.Invoke();
         }
     }
 }

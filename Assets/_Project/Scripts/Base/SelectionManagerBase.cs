@@ -26,7 +26,10 @@ namespace RealTimeStrategyGame.Base
 
         private void Awake()
         {
-            // TODO(東)：_initialUnits を Register する
+            foreach (SelectableUnitBase unit in _initialUnits)
+            {
+                Register(unit);
+            }
         }
 
         /// <summary>
@@ -35,7 +38,10 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void Register(SelectableUnitBase unit)
         {
-            // TODO(東)：null と二重登録を弾いて _units に加える
+            if (unit == null) return;
+            if (_units.Contains(unit)) return;
+
+            _units.Add(unit);
         }
 
         /// <summary>
@@ -43,7 +49,15 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void Unregister(SelectableUnitBase unit)
         {
-            // TODO(東)：_units と _selectedUnits から外し、選択が変わったら OnSelectionChanged を発火する
+            if (unit == null) return;
+
+            _units.Remove(unit);
+
+            if (_selectedUnits.Remove(unit))
+            {
+                unit.SetSelected(false);
+                NotifySelectionChanged();
+            }
         }
 
         /// <summary>
@@ -52,15 +66,28 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void SelectByIndex(int unitIndex)
         {
-            // TODO(東)：UnitIndex が一致するユニットを探して SelectSingle に渡す
+            foreach (SelectableUnitBase unit in _units)
+            {
+                if (unit != null && unit.UnitIndex == unitIndex)
+                {
+                    SelectSingle(unit);
+                    return;
+                }
+            }
         }
 
         /// <summary>
         /// 指定したユニットを1体だけ選ぶ。ユニットを左クリックしたとき用。
+        /// 登録されていないユニット（敵など）は選ばない。
         /// </summary>
         public virtual void SelectSingle(SelectableUnitBase unit)
         {
-            // TODO(東)：今の選択を外して unit だけを選び、SetSelected と OnSelectionChanged を呼ぶ
+            if (unit == null) return;
+            if (!_units.Contains(unit)) return;
+
+            DeselectAllWithoutNotify();
+            AddToSelection(unit);
+            NotifySelectionChanged();
         }
 
         /// <summary>
@@ -68,7 +95,14 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void SelectAll()
         {
-            // TODO(東)：_units を全部選び、SetSelected と OnSelectionChanged を呼ぶ
+            DeselectAllWithoutNotify();
+
+            foreach (SelectableUnitBase unit in _units)
+            {
+                AddToSelection(unit);
+            }
+
+            NotifySelectionChanged();
         }
 
         /// <summary>
@@ -76,7 +110,34 @@ namespace RealTimeStrategyGame.Base
         /// </summary>
         public virtual void ClearSelection()
         {
-            // TODO(東)：全員の SetSelected(false) を呼び、_selectedUnits を空にして OnSelectionChanged を発火する
+            DeselectAllWithoutNotify();
+            NotifySelectionChanged();
+        }
+
+        private void AddToSelection(SelectableUnitBase unit)
+        {
+            if (unit == null) return;
+
+            _selectedUnits.Add(unit);
+            unit.SetSelected(true);
+        }
+
+        private void DeselectAllWithoutNotify()
+        {
+            foreach (SelectableUnitBase unit in _selectedUnits)
+            {
+                if (unit != null)
+                {
+                    unit.SetSelected(false);
+                }
+            }
+
+            _selectedUnits.Clear();
+        }
+
+        private void NotifySelectionChanged()
+        {
+            OnSelectionChanged?.Invoke(_selectedUnits);
         }
     }
 }
